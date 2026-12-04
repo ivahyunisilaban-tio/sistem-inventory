@@ -17,4 +17,18 @@ class Warehouse extends Model
     {
         return $this->hasMany(WarehouseLocation::class);
     }
+    public function stockIns(): HasMany
+    {
+        return $this->hasMany(StockIn::class);
+    }
+    public function stockOuts()
+    {
+        return $this->hasMany(StockOut::class);
+    }
+
+    public function stockOpnames()
+    {
+        return $this->hasMany(StockOpname::class);
+    }
+    
 }

@@ -65,14 +65,45 @@ class RolePermissionSeeder extends Seeder
             );
         }
 
-        // Admin mendapatkan seluruh hak akses.
-        $admin = Role::where('slug', 'admin')->first();
+        $admin = Role::where('slug', 'admin')->firstOrFail();
+        $staf = Role::where('slug', 'staf-gudang')->firstOrFail();
+        $pimpinan = Role::where('slug', 'pimpinan')->firstOrFail();
 
+        // Admin mendapatkan seluruh permission.
         $admin->permissions()->sync(
             Permission::pluck('id')->all()
         );
 
-        // Hak akses Staf Gudang dan Pimpinan
-        // akan ditentukan sesuai alur kerja aplikasi.
+        // Hak akses Staf Gudang.
+        $stafPermissions = [
+            'dashboard.view',
+            'items.view',
+            'stock-in.manage',
+            'stock-out.manage',
+            'stocks.view',
+            'stock-opname.manage',
+        ];
+
+        $staf->permissions()->sync(
+            Permission::whereIn('slug', $stafPermissions)
+                ->pluck('id')
+                ->all()
+        );
+
+        // Hak akses Pimpinan.
+        $pimpinanPermissions = [
+            'dashboard.view',
+            'items.view',
+            'stocks.view',
+            'reports.view',
+            'reports.export',
+            'audit-logs.view',
+        ];
+
+        $pimpinan->permissions()->sync(
+            Permission::whereIn('slug', $pimpinanPermissions)
+                ->pluck('id')
+                ->all()
+        );
     }
 }

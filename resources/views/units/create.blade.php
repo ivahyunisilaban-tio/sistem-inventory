@@ -8,10 +8,6 @@
         <h3 >Tambah Satuan</h3>
         <p>Tambahkan satuan baru untuk kebutuhan data barang.</p>
     </div>
-    
-    <a href="{{ route('categories.index') }}" class="btn btn-secondary">
-        <i class="bi bi-arrow-left me-1"></i> Kembali
-    </a>
 </div>
 
 <div class="content-card">

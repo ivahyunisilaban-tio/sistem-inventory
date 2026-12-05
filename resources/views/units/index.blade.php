@@ -6,7 +6,7 @@
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
         <h3>Data Satuan</h3>
-        <p class="text-muted mb-0">Kelola satuan barang dalam sistem inventory.</p>
+        <p>Kelola satuan barang dalam sistem inventory.</p>
     </div>
 
     <a href="{{ route('units.create') }}" class="btn btn-success">

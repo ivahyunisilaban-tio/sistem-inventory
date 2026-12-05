@@ -2,69 +2,100 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    /**
+     * Menampilkan halaman login.
+     */
+    public function showLoginForm()
     {
         return view('auth.login');
     }
 
+    /**
+     * Memproses login pengguna.
+     */
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'login' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'login' => [
+                'required',
+                'string',
+            ],
+            'password' => [
+                'required',
+                'string',
+            ],
         ]);
 
-        $field = filter_var($credentials['login'], FILTER_VALIDATE_EMAIL)
-            ? 'email'
-            : 'username';
+        // Mendukung login menggunakan username atau email.
+        $loginField = filter_var(
+            $credentials['login'],
+            FILTER_VALIDATE_EMAIL
+        ) ? 'email' : 'username';
 
-        if (!Auth::attempt([
-            $field => $credentials['login'],
+        $attemptCredentials = [
+            $loginField => $credentials['login'],
             'password' => $credentials['password'],
-        ], $request->boolean('remember'))) {
-            return back()
-                ->withErrors(['login' => 'Username/email atau password salah.'])
-                ->onlyInput('login');
-        }
+        ];
 
-        $request->session()->regenerate();
+        if (!Auth::attempt($attemptCredentials, $request->boolean('remember'))) {
 
-        $user = Auth::user();
-        $role = $user->role;
+            // Catat percobaan login yang gagal.
+            app(AuditLogService::class)->activity(
+                'Autentikasi',
+                'Percobaan login gagal menggunakan identitas: '
+                    . $credentials['login']
+            );
 
-        if (!$role) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()->withErrors([
-                'login' => 'Akun belum memiliki role. Hubungi administrator.',
+            throw ValidationException::withMessages([
+                'login' => 'Username/email atau password yang Anda masukkan salah.',
             ]);
         }
 
-        return match ($role->slug) {
-            'admin' => redirect()->route('dashboard'),
-            'staf-gudang' => redirect()->route('dashboard'),
-            'pimpinan' => redirect()->route('dashboard'),
-            default => redirect()->route('login')->withErrors([
-                'login' => 'Role akun tidak dikenali.',
-            ]),
-        };
+        // Perbarui session setelah login berhasil.
+        $request->session()->regenerate();
+
+        $user = Auth::user();
+
+        // Catat aktivitas login berhasil.
+        app(AuditLogService::class)->activity(
+            'Autentikasi',
+            'Pengguna berhasil login: ' . $user->username
+        );
+
+        return redirect()
+            ->intended(route('dashboard'))
+            ->with('success', 'Selamat datang, ' . $user->name . '!');
     }
 
+    /**
+     * Memproses logout pengguna.
+     */
     public function logout(Request $request)
     {
+        $user = Auth::user();
+
+        if ($user) {
+            // Catat aktivitas sebelum session dihapus.
+            app(AuditLogService::class)->activity(
+                'Autentikasi',
+                'Pengguna logout: ' . $user->username
+            );
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')
+        return redirect()
+            ->route('login')
             ->with('success', 'Anda berhasil logout.');
     }
 }
